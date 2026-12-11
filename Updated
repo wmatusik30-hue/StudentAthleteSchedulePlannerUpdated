@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schedule Manager</title>
+
+<style>
+body{
+    font-family:Arial, sans-serif;
+    margin:0;
+    background:#f4f6f9;
+    color:#222;
+}
+
+.header{
+    background:#1e3a5f;
+    color:white;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    padding:20px;
+    max-width:1200px;
+    margin:auto;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:white;
+    border-radius:10px;
+    padding:15px;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
+}
+
+.schedule{
+    background:#eaf5ff;
+}
+
+.priority{
+    background:#fff7d6;
+}
+
+h2{
+    margin-top:0;
+    color:#1e3a5f;
+}
+
+textarea,
+input,
+select{
+    width:100%;
+    box-sizing:border-box;
+    padding:8px;
+    margin-top:5px;
+    margin-bottom:10px;
+}
+
+button{
+    background:#1e3a5f;
+    color:white;
+    border:none;
+    padding:10px 14px;
+    border-radius:5px;
+    cursor:pointer;
+    margin-right:5px;
+}
+
+button:hover{
+    background:#274b78;
+}
+
+.task-btn{
+    padding:5px 10px;
+    margin-top:5px;
+    font-size:12px;
+}
+
+ul{
+    padding-left:20px;
+}
+
+.footer{
+    margin-top:20px;
+    text-align:center;
+    color:#666;
+}
+
+.high{
+    color:#d32f2f;
+    font-weight:bold;
+}
+
+.medium{
+    color:#f57c00;
+    font-weight:bold;
+}
+
+.low{
+    color:#388e3c;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+    <h1>Schedule Manager</h1>
+    <p>Homework • Lifts • Practices • Games • Personal Events</p>
+</div>
+
+<div class="container">
+
+<div class="grid">
+
+<div class="card">
+    <h2>Gather Assignments</h2>
+
+    <label>Task or Event</label>
+    <input id="taskName" placeholder="English Essay, Football Practice, Doctor Appointment">
+
+    <label>Category</label>
+    <select id="taskCategory">
+        <option>Academic</option>
+        <option>Athletic</option>
+        <option>Personal</option>
+    </select>
+
+    <label>Priority</label>
+    <select id="taskPriority">
+        <option>High</option>
+        <option>Medium</option>
+        <option>Low</option>
+    </select>
+
+    <label>Date & Time</label>
+    <input id="taskTime" type="datetime-local">
+
+    <button onclick="addTask()">Add to Planner</button>
+</div>
+
+<div class="card">
+    <h2>Categories</h2>
+
+    <ul>
+        <li>📚 Academic Assignments and Exams</li>
+        <li>🏈 Practices, Games, and Lifts</li>
+        <li>👤 Personal Commitments</li>
+    </ul>
+
+    <p>
+        Organizing events into categories makes it easier to balance
+        school responsibilities, athletics, and personal obligations.
+    </p>
+</div>
+
+<div class="card">
+    <h2>Planner Builder</h2>
+
+    <p>
+        Events are automatically sorted in chronological order and can
+        be edited or removed if changes are needed.
+    </p>
+
+    <ul id="taskList"></ul>
+</div>
+
+<div class="card schedule">
+    <h2>Auto Schedule</h2>
+
+    <p>
+        The planner automatically organizes assignments, practices,
+        workouts, games, and personal events into a structured schedule
+        based on their date, time, and priority level.
+    </p>
+
+    <button onclick="generateSchedule()">Generate Schedule</button>
+
+    <ul id="scheduleList"></ul>
+</div>
+
+<div class="card priority">
+    <h2>Conflict Alerts & Priorities</h2>
+
+    <p>
+        If two events occur at the same time, the planner identifies the
+        conflict and alerts the user. The user is responsible for deciding
+        which commitment should take priority when conflicts occur.
+    </p>
+
+    <ul id="conflictList">
+        <li>No scheduling conflicts detected.</li>
+    </ul>
+</div>
+
+</div>
+
+<div class="footer">
+    <strong>Workflow:</strong>
+    Gather Information → Categorize → Build Planner →
+    Auto Schedule → Review Priorities
+</div>
+
+</div>
+
+<script>
+let tasks = [];
+
+function addTask(){
+
+    const name = document.getElementById("taskName").value;
+    const category = document.getElementById("taskCategory").value;
+    const priority = document.getElementById("taskPriority").value;
+    const time = document.getElementById("taskTime").value;
+
+    if(!name || !time){
+        alert("Please complete all fields.");
+        return;
+    }
+
+    tasks.push({
+        name,
+        category,
+        priority,
+        time
+    });
+
+    tasks.sort((a,b)=>new Date(a.time)-new Date(b.time));
+
+    renderTasks();
+    checkConflicts();
+
+    document.getElementById("taskName").value = "";
+}
+
+function renderTasks(){
+
+    const list = document.getElementById("taskList");
+    list.innerHTML = "";
+
+    tasks.forEach((task,index)=>{
+
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            <strong>${task.name}</strong><br>
+            ${task.category} |
+            <span class="${task.priority.toLowerCase()}">${task.priority}</span><br>
+            ${new Date(task.time).toLocaleString()}<br>
+            <button class="task-btn" onclick="editTask(${index})">Edit</button>
+            <button class="task-btn" onclick="removeTask(${index})">Remove</button>
+        `;
+
+        list.appendChild(li);
+    });
+}
+
+function removeTask(index){
+    tasks.splice(index,1);
+    renderTasks();
+    generateSchedule();
+    checkConflicts();
+}
+
+function editTask(index){
+
+    let newName = prompt(
+        "Edit Task Name:",
+        tasks[index].name
+    );
+
+    if(newName){
+        tasks[index].name = newName;
+        renderTasks();
+        generateSchedule();
+    }
+}
+
+function generateSchedule(){
+
+    const schedule = document.getElementById("scheduleList");
+    schedule.innerHTML = "";
+
+    tasks.forEach(task=>{
+
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            <strong>${task.name}</strong> -
+            ${task.category}
+            (${task.priority})
+            <br>
+            ${new Date(task.time).toLocaleString()}
+        `;
+
+        schedule.appendChild(li);
+    });
+}
+
+function checkConflicts(){
+
+    const conflictList = document.getElementById("conflictList");
+    conflictList.innerHTML = "";
+
+    let foundConflict = false;
+
+    for(let i=0;i<tasks.length;i++){
+
+        for(let j=i+1;j<tasks.length;j++){
+
+            if(tasks[i].time === tasks[j].time){
+
+                foundConflict = true;
+
+                const li = document.createElement("li");
+
+                li.textContent =
+                `${tasks[i].name} conflicts with ${tasks[j].name}`;
+
+                conflictList.appendChild(li);
+            }
+        }
+    }
+
+    if(!foundConflict){
+
+        conflictList.innerHTML =
+        "<li>No scheduling conflicts detected.</li>";
+    }
+}
+</script>
+
+</body>
+</html>
